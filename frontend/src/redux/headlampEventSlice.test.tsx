@@ -15,7 +15,15 @@
  */
 
 import { configureStore } from '@reduxjs/toolkit';
-import eventCallbackReducer, { addEventCallback, eventAction } from './headlampEventSlice';
+import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { Provider } from 'react-redux';
+import eventCallbackReducer, {
+  addEventCallback,
+  eventAction,
+  HeadlampEventType,
+  useEventCallback,
+} from './headlampEventSlice';
 import { listenerMiddleware } from './headlampEventSlice';
 
 function getStore() {
@@ -80,6 +88,23 @@ describe('eventsSlice', () => {
       );
 
       expect(callbackResponses).toEqual([0, 1]);
+    });
+  });
+
+  describe('useEventCallback', () => {
+    it('keeps the callback identity stable across rerenders', () => {
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <Provider store={store}>{children}</Provider>
+      );
+      const { result, rerender } = renderHook(
+        () => useEventCallback(HeadlampEventType.DELETE_RESOURCE),
+        { wrapper }
+      );
+      const initialCallback = result.current;
+
+      rerender();
+
+      expect(result.current).toBe(initialCallback);
     });
   });
 });
